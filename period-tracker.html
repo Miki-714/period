@@ -1,0 +1,1178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hana — Period Tracker</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Sans:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --deep: #1a0a2e;
+        --mid: #2d1250;
+        --blush: #f72585;
+        --rose: #e63375;
+        --coral: #ff6b6b;
+        --amber: #ff9f43;
+        --teal: #00d2d3;
+        --sky: #54a0ff;
+        --lavender: #a29bfe;
+        --mint: #55efc4;
+        --white: #fdf0f8;
+        --muted: rgba(253, 240, 248, 0.55);
+        --card: rgba(255, 255, 255, 0.06);
+        --border: rgba(255, 255, 255, 0.1);
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        background: var(--deep);
+        color: var(--white);
+        font-family: "DM Sans", sans-serif;
+        min-height: 100vh;
+        overflow-x: hidden;
+      }
+
+      /* Ambient background */
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background:
+          radial-gradient(
+            ellipse 60% 50% at 20% 20%,
+            rgba(247, 37, 133, 0.18) 0%,
+            transparent 60%
+          ),
+          radial-gradient(
+            ellipse 50% 60% at 80% 80%,
+            rgba(84, 160, 255, 0.15) 0%,
+            transparent 60%
+          ),
+          radial-gradient(
+            ellipse 40% 40% at 60% 20%,
+            rgba(162, 155, 254, 0.1) 0%,
+            transparent 50%
+          );
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .app {
+        position: relative;
+        z-index: 1;
+        max-width: 420px;
+        margin: 0 auto;
+        padding: 24px 20px 100px;
+      }
+
+      /* Header */
+      header {
+        text-align: center;
+        padding: 28px 0 32px;
+      }
+      .moon-icon {
+        font-size: 2.4rem;
+        display: block;
+        margin-bottom: 6px;
+        animation: moonFloat 4s ease-in-out infinite;
+      }
+      @keyframes moonFloat {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-6px);
+        }
+      }
+      header h1 {
+        font-family: "Cormorant Garamond", serif;
+        font-size: 2.6rem;
+        font-weight: 300;
+        letter-spacing: 0.12em;
+        background: linear-gradient(
+          135deg,
+          var(--blush),
+          var(--lavender),
+          var(--sky)
+        );
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      header p {
+        font-size: 0.78rem;
+        color: var(--muted);
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        margin-top: 4px;
+      }
+
+      /* Status Card */
+      .status-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 28px 24px;
+        backdrop-filter: blur(16px);
+        margin-bottom: 20px;
+        position: relative;
+        overflow: hidden;
+      }
+      .status-card::before {
+        content: "";
+        position: absolute;
+        top: -1px;
+        left: 20px;
+        right: 20px;
+        height: 2px;
+        border-radius: 2px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--blush),
+          var(--lavender),
+          transparent
+        );
+      }
+      .phase-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.7rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        padding: 5px 12px;
+        border-radius: 20px;
+        margin-bottom: 14px;
+        font-weight: 500;
+      }
+      .phase-badge.menstrual {
+        background: rgba(255, 107, 107, 0.2);
+        color: var(--coral);
+        border: 1px solid rgba(255, 107, 107, 0.3);
+      }
+      .phase-badge.follicular {
+        background: rgba(255, 159, 67, 0.2);
+        color: var(--amber);
+        border: 1px solid rgba(255, 159, 67, 0.3);
+      }
+      .phase-badge.ovulation {
+        background: rgba(85, 239, 196, 0.2);
+        color: var(--mint);
+        border: 1px solid rgba(85, 239, 196, 0.3);
+      }
+      .phase-badge.luteal {
+        background: rgba(84, 160, 255, 0.2);
+        color: var(--sky);
+        border: 1px solid rgba(84, 160, 255, 0.3);
+      }
+
+      .day-display {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+      .day-number {
+        font-family: "Cormorant Garamond", serif;
+        font-size: 4.5rem;
+        font-weight: 600;
+        line-height: 1;
+        background: linear-gradient(135deg, var(--blush), var(--lavender));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      .day-label {
+        font-size: 0.85rem;
+        color: var(--muted);
+        padding-bottom: 8px;
+      }
+      .status-desc {
+        font-size: 0.95rem;
+        color: var(--white);
+        opacity: 0.85;
+        line-height: 1.5;
+        margin-bottom: 18px;
+      }
+
+      .fertility-bar {
+        margin-bottom: 6px;
+      }
+      .fertility-label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.72rem;
+        color: var(--muted);
+        margin-bottom: 6px;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+      }
+      .bar-track {
+        height: 6px;
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 6px;
+        overflow: hidden;
+      }
+      .bar-fill {
+        height: 100%;
+        border-radius: 6px;
+        transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+
+      /* Cycle Wheel */
+      .wheel-wrap {
+        position: relative;
+        margin: 0 auto 24px;
+        width: 280px;
+        height: 280px;
+      }
+      #cycleWheel {
+        width: 100%;
+        height: 100%;
+      }
+
+      /* Calendar strip */
+      .section-title {
+        font-family: "Cormorant Garamond", serif;
+        font-size: 1.25rem;
+        font-weight: 400;
+        margin-bottom: 14px;
+        color: var(--white);
+        opacity: 0.9;
+      }
+
+      .calendar-strip {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding-bottom: 6px;
+        margin-bottom: 24px;
+        scrollbar-width: none;
+      }
+      .calendar-strip::-webkit-scrollbar {
+        display: none;
+      }
+      .cal-day {
+        flex: 0 0 48px;
+        height: 64px;
+        border-radius: 14px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.72rem;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        cursor: pointer;
+        transition: all 0.2s;
+        background: var(--card);
+        border: 1px solid var(--border);
+        gap: 4px;
+      }
+      .cal-day .num {
+        font-size: 1.1rem;
+        font-weight: 500;
+        color: var(--white);
+      }
+      .cal-day.today {
+        border-color: var(--blush);
+        background: rgba(247, 37, 133, 0.12);
+      }
+      .cal-day.today .num {
+        background: linear-gradient(135deg, var(--blush), var(--lavender));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      .cal-day.period-day {
+        background: rgba(255, 107, 107, 0.12);
+        border-color: rgba(255, 107, 107, 0.35);
+      }
+      .cal-day.period-day .num {
+        color: var(--coral);
+      }
+      .cal-day.ovulation-day {
+        background: rgba(85, 239, 196, 0.1);
+        border-color: rgba(85, 239, 196, 0.3);
+      }
+      .cal-day.ovulation-day .num {
+        color: var(--mint);
+      }
+      .cal-day:hover {
+        transform: translateY(-2px);
+      }
+      .dot {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+      }
+
+      /* Log section */
+      .log-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 22px;
+        margin-bottom: 20px;
+        backdrop-filter: blur(12px);
+      }
+      .log-card h3 {
+        font-family: "Cormorant Garamond", serif;
+        font-size: 1.1rem;
+        font-weight: 400;
+        margin-bottom: 14px;
+        opacity: 0.9;
+      }
+
+      .symptom-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      .sym-btn {
+        padding: 10px 6px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--muted);
+        font-size: 0.72rem;
+        font-family: "DM Sans", sans-serif;
+        cursor: pointer;
+        text-align: center;
+        transition: all 0.2s;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+      }
+      .sym-btn .emoji {
+        font-size: 1.3rem;
+      }
+      .sym-btn:hover {
+        border-color: var(--lavender);
+        color: var(--lavender);
+        background: rgba(162, 155, 254, 0.07);
+      }
+      .sym-btn.active {
+        border-color: var(--blush);
+        background: rgba(247, 37, 133, 0.12);
+        color: var(--white);
+      }
+
+      .flow-row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      .flow-btn {
+        flex: 1;
+        padding: 10px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--muted);
+        font-size: 0.75rem;
+        font-family: "DM Sans", sans-serif;
+        cursor: pointer;
+        transition: all 0.2s;
+        text-align: center;
+      }
+      .flow-btn:hover {
+        border-color: var(--rose);
+        color: var(--rose);
+      }
+      .flow-btn.selected {
+        background: rgba(247, 37, 133, 0.15);
+        border-color: var(--blush);
+        color: var(--white);
+      }
+
+      .mood-row {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        margin-bottom: 16px;
+      }
+      .mood-btn {
+        font-size: 1.6rem;
+        background: none;
+        border: 2px solid transparent;
+        border-radius: 50%;
+        width: 44px;
+        height: 44px;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .mood-btn:hover {
+        transform: scale(1.2);
+      }
+      .mood-btn.selected {
+        border-color: var(--lavender);
+        background: rgba(162, 155, 254, 0.15);
+      }
+
+      .save-btn {
+        width: 100%;
+        padding: 14px;
+        border-radius: 14px;
+        border: none;
+        background: linear-gradient(135deg, var(--blush), var(--lavender));
+        color: white;
+        font-family: "DM Sans", sans-serif;
+        font-size: 0.9rem;
+        font-weight: 500;
+        cursor: pointer;
+        letter-spacing: 0.05em;
+        transition:
+          opacity 0.2s,
+          transform 0.2s;
+      }
+      .save-btn:hover {
+        opacity: 0.9;
+        transform: translateY(-1px);
+      }
+      .save-btn:active {
+        transform: translateY(0);
+      }
+
+      /* Insights */
+      .insights-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-bottom: 24px;
+      }
+      .insight-tile {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 18px 16px;
+        backdrop-filter: blur(12px);
+      }
+      .insight-tile .label {
+        font-size: 0.68rem;
+        text-transform: uppercase;
+        letter-spacing: 0.15em;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+      .insight-tile .value {
+        font-family: "Cormorant Garamond", serif;
+        font-size: 2rem;
+        font-weight: 600;
+        line-height: 1;
+      }
+      .insight-tile .sub {
+        font-size: 0.75rem;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+      .v-pink {
+        background: linear-gradient(135deg, var(--blush), var(--rose));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      .v-blue {
+        background: linear-gradient(135deg, var(--sky), var(--lavender));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      .v-mint {
+        background: linear-gradient(135deg, var(--mint), var(--teal));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      .v-amber {
+        background: linear-gradient(135deg, var(--amber), var(--coral));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+
+      /* Bottom nav */
+      .bottom-nav {
+        position: fixed;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 100%;
+        max-width: 420px;
+        background: rgba(26, 10, 46, 0.85);
+        backdrop-filter: blur(20px);
+        border-top: 1px solid var(--border);
+        display: flex;
+        padding: 12px 0 20px;
+        z-index: 100;
+      }
+      .nav-item {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        cursor: pointer;
+      }
+      .nav-item .icon {
+        font-size: 1.3rem;
+      }
+      .nav-item .nav-label {
+        font-size: 0.6rem;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: var(--muted);
+      }
+      .nav-item.active .nav-label {
+        color: var(--blush);
+      }
+      .nav-item.active .icon {
+        filter: drop-shadow(0 0 6px var(--blush));
+      }
+
+      /* Setup modal */
+      .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(10, 5, 20, 0.92);
+        backdrop-filter: blur(10px);
+        z-index: 200;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+      .modal-box {
+        background: #1e0e3a;
+        border: 1px solid var(--border);
+        border-radius: 28px;
+        padding: 36px 28px;
+        width: 100%;
+        max-width: 380px;
+        text-align: center;
+      }
+      .modal-box .m-icon {
+        font-size: 3rem;
+        margin-bottom: 12px;
+      }
+      .modal-box h2 {
+        font-family: "Cormorant Garamond", serif;
+        font-size: 1.9rem;
+        font-weight: 300;
+        margin-bottom: 8px;
+      }
+      .modal-box p {
+        font-size: 0.85rem;
+        color: var(--muted);
+        margin-bottom: 28px;
+        line-height: 1.6;
+      }
+      .input-group {
+        margin-bottom: 18px;
+        text-align: left;
+      }
+      .input-group label {
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: var(--muted);
+        display: block;
+        margin-bottom: 8px;
+      }
+      .input-group input {
+        width: 100%;
+        padding: 13px 16px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--white);
+        font-family: "DM Sans", sans-serif;
+        font-size: 0.95rem;
+        outline: none;
+        transition: border-color 0.2s;
+      }
+      .input-group input:focus {
+        border-color: var(--blush);
+      }
+      .toast {
+        position: fixed;
+        bottom: 90px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(247, 37, 133, 0.9);
+        color: white;
+        padding: 10px 22px;
+        border-radius: 20px;
+        font-size: 0.82rem;
+        z-index: 300;
+        opacity: 0;
+        transition: opacity 0.3s;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+      .toast.show {
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Setup Modal -->
+    <div class="modal-overlay" id="setupModal">
+      <div class="modal-box">
+        <div class="m-icon">🌸</div>
+        <h2>Welcome to Hana</h2>
+        <p>Let's set up your cycle so we can track your journey with care.</p>
+        <div class="input-group">
+          <label>First day of your last period</label>
+          <input type="date" id="lastPeriodInput" />
+        </div>
+        <div class="input-group">
+          <label>Average cycle length (days)</label>
+          <input
+            type="number"
+            id="cycleLengthInput"
+            value="28"
+            min="21"
+            max="35"
+          />
+        </div>
+        <div class="input-group">
+          <label>Period duration (days)</label>
+          <input
+            type="number"
+            id="periodDurationInput"
+            value="5"
+            min="2"
+            max="10"
+          />
+        </div>
+        <button class="save-btn" onclick="setupCycle()">
+          Begin Tracking ✨
+        </button>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <div class="app">
+      <header>
+        <span class="moon-icon">🌙</span>
+        <h1>Hana</h1>
+        <p>Your Cycle Companion</p>
+      </header>
+
+      <!-- Status Card -->
+      <div class="status-card" id="statusCard">
+        <div class="phase-badge menstrual" id="phaseBadge">
+          ● Menstrual Phase
+        </div>
+        <div class="day-display">
+          <span class="day-number" id="cycleDay">1</span>
+          <span class="day-label">of cycle</span>
+        </div>
+        <p class="status-desc" id="statusDesc">
+          Your period has begun. Rest, warmth, and gentle movement support you
+          today.
+        </p>
+        <div class="fertility-bar">
+          <div class="fertility-label">
+            <span>Fertility Level</span><span id="fertilityPct">5%</span>
+          </div>
+          <div class="bar-track">
+            <div
+              class="bar-fill"
+              id="fertilityFill"
+              style="
+                width: 5%;
+                background: linear-gradient(90deg, #ff6b6b, #ff9f43);
+              "
+            ></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cycle Wheel -->
+      <div class="wheel-wrap">
+        <canvas id="cycleWheel" width="280" height="280"></canvas>
+      </div>
+
+      <!-- Insights Row -->
+      <div class="section-title">At a Glance</div>
+      <div class="insights-row">
+        <div class="insight-tile">
+          <div class="label">Next Period</div>
+          <div class="value v-pink" id="nextPeriodDays">—</div>
+          <div class="sub" id="nextPeriodDate">calculating…</div>
+        </div>
+        <div class="insight-tile">
+          <div class="label">Ovulation</div>
+          <div class="value v-mint" id="ovulationDays">—</div>
+          <div class="sub" id="ovulationDate">calculating…</div>
+        </div>
+        <div class="insight-tile">
+          <div class="label">Cycle Length</div>
+          <div class="value v-blue" id="cycleLen">28</div>
+          <div class="sub">days average</div>
+        </div>
+        <div class="insight-tile">
+          <div class="label">Fertile Window</div>
+          <div class="value v-amber" id="fertileWin">—</div>
+          <div class="sub" id="fertileWinDates">days away</div>
+        </div>
+      </div>
+
+      <!-- Calendar Strip -->
+      <div class="section-title">This Month</div>
+      <div class="calendar-strip" id="calStrip"></div>
+
+      <!-- Log Today -->
+      <div class="log-card">
+        <h3>Log Today</h3>
+        <div class="flow-row" id="flowBtns">
+          <button class="flow-btn" onclick="selectFlow(this, 'Spotting')">
+            Spotting
+          </button>
+          <button class="flow-btn" onclick="selectFlow(this, 'Light')">
+            Light
+          </button>
+          <button class="flow-btn" onclick="selectFlow(this, 'Medium')">
+            Medium
+          </button>
+          <button class="flow-btn" onclick="selectFlow(this, 'Heavy')">
+            Heavy
+          </button>
+        </div>
+
+        <div class="mood-row" id="moodBtns">
+          <button class="mood-btn" onclick="selectMood(this, '😊')">😊</button>
+          <button class="mood-btn" onclick="selectMood(this, '😌')">😌</button>
+          <button class="mood-btn" onclick="selectMood(this, '😔')">😔</button>
+          <button class="mood-btn" onclick="selectMood(this, '😤')">😤</button>
+          <button class="mood-btn" onclick="selectMood(this, '🥱')">🥱</button>
+          <button class="mood-btn" onclick="selectMood(this, '🤩')">🤩</button>
+        </div>
+
+        <div class="symptom-grid">
+          <button class="sym-btn" onclick="toggleSym(this)">
+            <span class="emoji">🤕</span>Cramps
+          </button>
+          <button class="sym-btn" onclick="toggleSym(this)">
+            <span class="emoji">🌊</span>Bloating
+          </button>
+          <button class="sym-btn" onclick="toggleSym(this)">
+            <span class="emoji">💤</span>Fatigue
+          </button>
+          <button class="sym-btn" onclick="toggleSym(this)">
+            <span class="emoji">🧠</span>Brain Fog
+          </button>
+          <button class="sym-btn" onclick="toggleSym(this)">
+            <span class="emoji">😣</span>Headache
+          </button>
+          <button class="sym-btn" onclick="toggleSym(this)">
+            <span class="emoji">🍫</span>Cravings
+          </button>
+          <button class="sym-btn" onclick="toggleSym(this)">
+            <span class="emoji">⚡</span>Energy
+          </button>
+          <button class="sym-btn" onclick="toggleSym(this)">
+            <span class="emoji">💆</span>Tender
+          </button>
+          <button class="sym-btn" onclick="toggleSym(this)">
+            <span class="emoji">😴</span>Insomnia
+          </button>
+        </div>
+        <button class="save-btn" onclick="saveLog()">
+          Save Today's Log 🌸
+        </button>
+      </div>
+    </div>
+
+    <nav class="bottom-nav">
+      <div class="nav-item active">
+        <span class="icon">🏠</span><span class="nav-label">Today</span>
+      </div>
+      <div class="nav-item">
+        <span class="icon">📅</span><span class="nav-label">Calendar</span>
+      </div>
+      <div class="nav-item">
+        <span class="icon">📊</span><span class="nav-label">Insights</span>
+      </div>
+      <div class="nav-item">
+        <span class="icon">⚙️</span><span class="nav-label">Settings</span>
+      </div>
+    </nav>
+
+    <script>
+      // State
+      let state = {
+        lastPeriod: null,
+        cycleLength: 28,
+        periodDuration: 5,
+        logs: {},
+      };
+
+      // Load from localStorage
+      function loadState() {
+        const s = localStorage.getItem("luna_state");
+        if (s) {
+          state = JSON.parse(s);
+          return true;
+        }
+        return false;
+      }
+      function saveState() {
+        localStorage.setItem("luna_state", JSON.stringify(state));
+      }
+
+      function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        setTimeout(() => t.classList.remove("show"), 2200);
+      }
+
+      function setupCycle() {
+        const d = document.getElementById("lastPeriodInput").value;
+        if (!d) {
+          showToast("Please pick a date 🌸");
+          return;
+        }
+        state.lastPeriod = d;
+        state.cycleLength =
+          parseInt(document.getElementById("cycleLengthInput").value) || 28;
+        state.periodDuration =
+          parseInt(document.getElementById("periodDurationInput").value) || 5;
+        saveState();
+        document.getElementById("setupModal").style.display = "none";
+        render();
+      }
+
+      // Cycle math
+      function getCycleDay() {
+        const lp = new Date(state.lastPeriod);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        lp.setHours(0, 0, 0, 0);
+        let diff = Math.floor((today - lp) / 86400000);
+        diff = diff % state.cycleLength;
+        if (diff < 0) diff += state.cycleLength;
+        return diff + 1;
+      }
+
+      function getPhase(day) {
+        const cl = state.cycleLength;
+        const pd = state.periodDuration;
+        const ovDay = Math.round(cl / 2);
+        if (day <= pd) return "menstrual";
+        if (day <= ovDay - 2) return "follicular";
+        if (day <= ovDay + 2) return "ovulation";
+        return "luteal";
+      }
+
+      function getFertility(day) {
+        const cl = state.cycleLength;
+        const ovDay = Math.round(cl / 2);
+        const dist = Math.abs(day - ovDay);
+        if (dist === 0) return 100;
+        if (dist === 1) return 85;
+        if (dist === 2) return 65;
+        if (dist === 3) return 40;
+        if (day <= state.periodDuration) return 5;
+        if (day <= 7) return 15;
+        if (day > ovDay + 3) return 10 - Math.min(9, day - ovDay - 3);
+        return 30;
+      }
+
+      const phaseInfo = {
+        menstrual: {
+          label: "● Menstrual Phase",
+          cls: "menstrual",
+          desc: "Your period has begun. Rest, warmth, and gentle movement support you today.",
+          barColor: "linear-gradient(90deg,#ff6b6b,#ff9f43)",
+        },
+        follicular: {
+          label: "● Follicular Phase",
+          cls: "follicular",
+          desc: "Energy is rising. Your body is preparing a follicle — a great time for new beginnings.",
+          barColor: "linear-gradient(90deg,#ff9f43,#ffd32a)",
+        },
+        ovulation: {
+          label: "● Ovulation Phase",
+          cls: "ovulation",
+          desc: "Your fertile window is open. Peak energy, clarity, and connection — embrace it.",
+          barColor: "linear-gradient(90deg,#55efc4,#00d2d3)",
+        },
+        luteal: {
+          label: "● Luteal Phase",
+          cls: "luteal",
+          desc: "Winding down. Your body is reflecting inward. Honour rest and self-care rituals.",
+          barColor: "linear-gradient(90deg,#54a0ff,#a29bfe)",
+        },
+      };
+
+      function render() {
+        if (!state.lastPeriod) return;
+        const day = getCycleDay();
+        const phase = getPhase(day);
+        const fertility = Math.max(1, getFertility(day));
+        const info = phaseInfo[phase];
+
+        document.getElementById("cycleDay").textContent = day;
+        document.getElementById("statusDesc").textContent = info.desc;
+        document.getElementById("fertilityPct").textContent = fertility + "%";
+
+        const badge = document.getElementById("phaseBadge");
+        badge.textContent = info.label;
+        badge.className = "phase-badge " + info.cls;
+
+        const fill = document.getElementById("fertilityFill");
+        fill.style.width = fertility + "%";
+        fill.style.background = info.barColor;
+
+        document.getElementById("cycleLen").textContent = state.cycleLength;
+
+        // Next period
+        const lp = new Date(state.lastPeriod);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const elapsed = Math.floor((today - lp) / 86400000);
+        const cyclesPassed = Math.floor(elapsed / state.cycleLength);
+        let nextPeriod = new Date(lp);
+        nextPeriod.setDate(
+          nextPeriod.getDate() + (cyclesPassed + 1) * state.cycleLength,
+        );
+        let daysToNext = Math.floor((nextPeriod - today) / 86400000);
+        if (daysToNext < 0) daysToNext = 0;
+        document.getElementById("nextPeriodDays").textContent =
+          daysToNext === 0 ? "Today" : daysToNext + "d";
+        document.getElementById("nextPeriodDate").textContent =
+          nextPeriod.toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+          });
+
+        // Ovulation
+        const ovDay = Math.round(state.cycleLength / 2);
+        const cycleStart = new Date(lp);
+        cycleStart.setDate(
+          cycleStart.getDate() + cyclesPassed * state.cycleLength,
+        );
+        const ovDate = new Date(cycleStart);
+        ovDate.setDate(ovDate.getDate() + ovDay - 1);
+        let daysToOv = Math.floor((ovDate - today) / 86400000);
+        document.getElementById("ovulationDays").textContent =
+          daysToOv < 0 ? "Past" : daysToOv === 0 ? "Today" : daysToOv + "d";
+        document.getElementById("ovulationDate").textContent =
+          ovDate.toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+          });
+
+        // Fertile window
+        const fwStart = new Date(ovDate);
+        fwStart.setDate(fwStart.getDate() - 3);
+        const fwEnd = new Date(ovDate);
+        fwEnd.setDate(fwEnd.getDate() + 2);
+        let daysToFW = Math.floor((fwStart - today) / 86400000);
+        document.getElementById("fertileWin").textContent =
+          daysToFW < 0 ? "Active" : daysToFW + "d";
+        document.getElementById("fertileWinDates").textContent =
+          fwStart.toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+          }) +
+          " – " +
+          fwEnd.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+
+        buildCalendar(today, cycleStart, ovDate, fwStart, fwEnd);
+        drawWheel(day);
+      }
+
+      function buildCalendar(today, cycleStart, ovDate, fwStart, fwEnd) {
+        const strip = document.getElementById("calStrip");
+        strip.innerHTML = "";
+        const days = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+        for (let i = -3; i <= 25; i++) {
+          const d = new Date(today);
+          d.setDate(d.getDate() + i);
+          const dNum = d.getDate();
+          const dStr = d.toDateString();
+          const el = document.createElement("div");
+          el.className = "cal-day";
+
+          const elapsed = Math.floor((d - cycleStart) / 86400000);
+          const cycleDay =
+            (((elapsed % state.cycleLength) + state.cycleLength) %
+              state.cycleLength) +
+            1;
+          const inPeriod = cycleDay <= state.periodDuration;
+          const onOvulation = d.toDateString() === ovDate.toDateString();
+          const inFW = d >= fwStart && d <= fwEnd;
+
+          if (d.toDateString() === today.toDateString())
+            el.classList.add("today");
+          else if (inPeriod) el.classList.add("period-day");
+          else if (onOvulation) el.classList.add("ovulation-day");
+
+          let dotColor = "transparent";
+          if (inPeriod) dotColor = "#ff6b6b";
+          else if (inFW) dotColor = "#55efc4";
+
+          el.innerHTML = `<span style="font-size:0.6rem;opacity:0.6">${days[d.getDay()]}</span>
+        <span class="num">${dNum}</span>
+        <span class="dot" style="background:${dotColor}"></span>`;
+          strip.appendChild(el);
+        }
+        // Scroll to today
+        const todayEl = strip.querySelector(".today");
+        if (todayEl) {
+          setTimeout(
+            () =>
+              todayEl.scrollIntoView({
+                behavior: "smooth",
+                block: "nearest",
+                inline: "center",
+              }),
+            100,
+          );
+        }
+      }
+
+      function drawWheel(currentDay) {
+        const canvas = document.getElementById("cycleWheel");
+        const ctx = canvas.getContext("2d");
+        const cx = 140,
+          cy = 140,
+          r = 115,
+          innerR = 55;
+        const cl = state.cycleLength;
+        ctx.clearRect(0, 0, 280, 280);
+
+        const phaseColors = {
+          menstrual: ["#ff6b6b", "#ff4757"],
+          follicular: ["#ff9f43", "#ffd32a"],
+          ovulation: ["#55efc4", "#00d2d3"],
+          luteal: ["#54a0ff", "#a29bfe"],
+        };
+
+        for (let d = 1; d <= cl; d++) {
+          const startAngle = ((d - 1) / cl) * Math.PI * 2 - Math.PI / 2;
+          const endAngle = (d / cl) * Math.PI * 2 - Math.PI / 2;
+          const phase = getPhase(d);
+          const [c1, c2] = phaseColors[phase];
+          const grd = ctx.createRadialGradient(cx, cy, innerR, cx, cy, r);
+          grd.addColorStop(0, c1 + "99");
+          grd.addColorStop(1, c2 + "cc");
+
+          ctx.beginPath();
+          ctx.moveTo(
+            cx + innerR * Math.cos(startAngle),
+            cy + innerR * Math.sin(startAngle),
+          );
+          ctx.arc(cx, cy, r, startAngle, endAngle);
+          ctx.arc(cx, cy, innerR, endAngle, startAngle, true);
+          ctx.closePath();
+
+          const isToday = d === currentDay;
+          if (isToday) {
+            ctx.shadowColor = "#f72585";
+            ctx.shadowBlur = 12;
+          }
+          ctx.fillStyle = isToday ? grd : c1 + "55";
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          if (isToday) {
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+        }
+
+        // Inner circle
+        const ig = ctx.createRadialGradient(cx, cy, 0, cx, cy, innerR);
+        ig.addColorStop(0, "rgba(26,10,46,0.9)");
+        ig.addColorStop(1, "rgba(45,18,80,0.7)");
+        ctx.beginPath();
+        ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
+        ctx.fillStyle = ig;
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "500 14px DM Sans";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("Day", cx, cy - 10);
+        ctx.font = "600 26px Cormorant Garamond";
+        ctx.fillText(currentDay, cx, cy + 12);
+      }
+
+      // Log interactions
+      let selectedFlow = null,
+        selectedMood = null;
+      function selectFlow(btn, val) {
+        document
+          .querySelectorAll(".flow-btn")
+          .forEach((b) => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        selectedFlow = val;
+      }
+      function selectMood(btn, val) {
+        document
+          .querySelectorAll(".mood-btn")
+          .forEach((b) => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        selectedMood = val;
+      }
+      function toggleSym(btn) {
+        btn.classList.toggle("active");
+      }
+      function saveLog() {
+        const today = new Date().toDateString();
+        const symptoms = [...document.querySelectorAll(".sym-btn.active")].map(
+          (b) =>
+            b.querySelector(".emoji").textContent +
+            b.textContent
+              .replace(b.querySelector(".emoji").textContent, "")
+              .trim(),
+        );
+        state.logs[today] = {
+          flow: selectedFlow,
+          mood: selectedMood,
+          symptoms,
+        };
+        saveState();
+        showToast("Logged for today ✨");
+      }
+
+      // Init
+      const defaultDate = new Date();
+      defaultDate.setHours(0, 0, 0, 0);
+      document.getElementById("lastPeriodInput").value = defaultDate
+        .toISOString()
+        .split("T")[0];
+
+      if (loadState() && state.lastPeriod) {
+        document.getElementById("setupModal").style.display = "none";
+        render();
+      }
+    </script>
+  </body>
+</html>
